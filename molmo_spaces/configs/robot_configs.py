@@ -20,6 +20,7 @@ from molmo_spaces.robots.floating_robotiq import FloatingRobotiqRobot
 from molmo_spaces.robots.floating_rum import FloatingRUMRobot
 from molmo_spaces.robots.franka import FrankaRobot
 from molmo_spaces.robots.rby1 import RBY1
+from molmo_spaces.robots.robovacuum import RobovacuumRobot
 from molmo_spaces.robots.robot_views.abstract import RobotViewFactory
 from molmo_spaces.robots.robot_views.franka_cap_view import (
     FrankaCAPRobotView,
@@ -29,6 +30,7 @@ from molmo_spaces.robots.robot_views.franka_droid_view import (
     FrankaDroidRobotView,
 )
 from molmo_spaces.robots.robot_views.rby1_view import RBY1RobotView
+from molmo_spaces.robots.robot_views.robovacuum_view import RobovacuumRobotView
 from molmo_spaces.robots.robot_views.rum_gripper_view import FloatingRUMRobotView
 
 
@@ -271,3 +273,26 @@ class FloatingRobotiq2f85RobotConfig(BaseRobotConfig):
         "gripper": [0.00296, 0.00296],
     }
     init_qpos_noise_range: dict[str, list] = {}
+
+
+class RobovacuumRobotConfig(BaseRobotConfig):
+    """Configuration for the robovacuum differential-drive robot."""
+
+    robot_cls: type[RobovacuumRobot] = RobovacuumRobot
+    robot_factory: Callable[[MjData, Any], Robot] = RobovacuumRobot
+    robot_view_factory: RobotViewFactory = RobovacuumRobotView
+    robot_namespace: str = "robot_0/"
+    default_world_pose: list[float] = [0, 0, 0.045, 1, 0, 0, 0]  # Slightly above ground
+    command_mode: dict[str, str] = {
+        "wheels": "velocity",  # Differential drive velocity control
+    }
+    name: str = "robovacuum"
+    robot_xml_path: Path = Path("model.xml")
+    init_qpos: dict[str, list] = {}
+    init_qpos_noise_range: dict[str, list] | None = None
+
+    # Robovacuum physical parameters
+    wheel_base: float = 0.28  # Distance between left and right wheels (meters)
+    wheel_radius: float = 0.03  # Wheel radius (meters)
+    max_linear_vel: float = 0.5  # Max forward/backward speed (m/s)
+    max_angular_vel: float = 2.0  # Max rotational speed (rad/s)

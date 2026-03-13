@@ -33,9 +33,14 @@ from molmo_spaces.utils.profiler_utils import DatagenProfiler, Profiler
 from molmo_spaces.utils.save_utils import prepare_episode_for_saving, save_trajectories
 from molmo_spaces.policy.learned_policy.utils import PromptSampler
 
-# Set multiprocessing context based on CUDA availability
-# forkserver is safer for CUDA, spawn for fallback
-mp_context = mp.get_context("forkserver") if torch.cuda.is_available() else mp.get_context("spawn")
+# Set multiprocessing context based on platform and CUDA availability.
+# forkserver is safer for CUDA on Linux; macOS only supports fork/spawn (not forkserver).
+import sys as _sys
+
+if _sys.platform.startswith("linux") and torch.cuda.is_available():
+    mp_context = mp.get_context("forkserver")
+else:
+    mp_context = mp.get_context("spawn")
 
 # Silence verbose third-party libraries
 logging.getLogger("curobo").setLevel(logging.WARNING)

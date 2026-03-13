@@ -28,6 +28,31 @@ pip install -e .
 uv pip install -e .
 ```
 
+### macOS (Apple Silicon) Setup
+
+On macOS, the following differences apply:
+
+1. **bpy (Blender)**: PyPI wheels are Linux-only. You do not need bpy on macOS
+   unless you want to generate new house scenes. Pre-built scene assets can be
+   downloaded from HuggingFace via `scripts/hf_download.py`. If you do need house
+   generation, install Blender separately and use its bundled Python.
+
+2. **Rendering**: macOS uses CGL (Core Graphics Layer) instead of EGL. The
+   renderer will automatically detect macOS and use the correct backend. GPU
+   rendering via EGL is not available; rendering uses CGL (single-threaded).
+
+3. **PyTorch GPU**: Apple Silicon supports MPS (Metal Performance Shaders) for
+   GPU-accelerated training via PyTorch. CUDA is not available on macOS.
+
+4. **Isaac Sim**: Not available on macOS (Linux-only). Use MuJoCo as the
+   primary simulation backend on macOS.
+
+To install on macOS (skip the bpy step):
+
+```bash
+uv pip install -e .
+```
+
 **Note**: For development purposes, you can install the extra dev packages:
 
 ```bash

@@ -624,6 +624,12 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    multiprocessing.set_start_method("fork")
+    import sys
+
+    # fork is fastest on Linux; macOS requires spawn (fork unsafe with frameworks)
+    if sys.platform.startswith("linux"):
+        multiprocessing.set_start_method("fork")
+    else:
+        multiprocessing.set_start_method("spawn")
 
     raise SystemExit(main())

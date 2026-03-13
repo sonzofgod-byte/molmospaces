@@ -12,3 +12,8 @@ if sys.platform.startswith("linux"):
         os.environ["PYOPENGL_PLATFORM"] = "egl"
     if "MUJOCO_EGL_DEVICE_ID" not in os.environ:
         os.environ["MUJOCO_EGL_DEVICE_ID"] = "0"
+elif sys.platform == "darwin":
+    # macOS uses CGL (Core Graphics Layer) natively via MuJoCo's built-in support.
+    # Setting MUJOCO_GL=glfw enables windowed rendering; leaving it unset uses CGL default.
+    if "MUJOCO_GL" not in os.environ:
+        os.environ["MUJOCO_GL"] = "glfw"

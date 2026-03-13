@@ -17,26 +17,34 @@
 import atexit
 import ctypes
 import os
+import sys
 
-PYOPENGL_PLATFORM = os.environ.get("PYOPENGL_PLATFORM")
+# EGL is only available on Linux. On macOS, MuJoCo uses CGL natively.
+_IS_LINUX = sys.platform.startswith("linux")
 
-if not PYOPENGL_PLATFORM:
-    os.environ["PYOPENGL_PLATFORM"] = "egl"
+if _IS_LINUX:
+    PYOPENGL_PLATFORM = os.environ.get("PYOPENGL_PLATFORM")
 
-elif PYOPENGL_PLATFORM.lower() != "egl":
-    raise ImportError(
-        "Cannot use EGL rendering platform. "
-        "The PYOPENGL_PLATFORM environment variable is set to {!r} "
-        "(should be either unset or 'egl')."
-    )
+    if not PYOPENGL_PLATFORM:
+        os.environ["PYOPENGL_PLATFORM"] = "egl"
 
-from mujoco.egl import egl_ext as EGL
-from OpenGL import error
-from OpenGL.raw.EGL._errors import EGLError
+    elif PYOPENGL_PLATFORM.lower() != "egl":
+        raise ImportError(
+            "Cannot use EGL rendering platform. "
+            "The PYOPENGL_PLATFORM environment variable is set to {!r} "
+            "(should be either unset or 'egl').".format(PYOPENGL_PLATFORM)
+        )
+
+    from mujoco.egl import egl_ext as EGL
+    from OpenGL import error
+    from OpenGL.raw.EGL._errors import EGLError
 
 
 def create_initialized_egl_device_display(device_id=0):
     """Creates an initialized EGL display directly on a device."""
+    if not _IS_LINUX:
+        raise RuntimeError("EGL is only available on Linux. Use CGL on macOS.")
+
     all_devices = EGL.eglQueryDevicesEXT()
     selected_device = (
         os.environ.get("CUDA_VISIBLE_DEVICES", None)
@@ -80,36 +88,36 @@ def create_initialized_egl_device_display(device_id=0):
     return EGL.EGL_NO_DISPLAY
 
 
-# global EGL_DISPLAY
-# EGL_DISPLAY = None
-
-EGL_ATTRIBUTES = (
-    EGL.EGL_RED_SIZE,
-    8,
-    EGL.EGL_GREEN_SIZE,
-    8,
-    EGL.EGL_BLUE_SIZE,
-    8,
-    EGL.EGL_ALPHA_SIZE,
-    8,
-    EGL.EGL_DEPTH_SIZE,
-    24,
-    EGL.EGL_STENCIL_SIZE,
-    8,
-    EGL.EGL_COLOR_BUFFER_TYPE,
-    EGL.EGL_RGB_BUFFER,
-    EGL.EGL_SURFACE_TYPE,
-    EGL.EGL_PBUFFER_BIT,
-    EGL.EGL_RENDERABLE_TYPE,
-    EGL.EGL_OPENGL_BIT,
-    EGL.EGL_NONE,
-)
+if _IS_LINUX:
+    EGL_ATTRIBUTES = (
+        EGL.EGL_RED_SIZE,
+        8,
+        EGL.EGL_GREEN_SIZE,
+        8,
+        EGL.EGL_BLUE_SIZE,
+        8,
+        EGL.EGL_ALPHA_SIZE,
+        8,
+        EGL.EGL_DEPTH_SIZE,
+        24,
+        EGL.EGL_STENCIL_SIZE,
+        8,
+        EGL.EGL_COLOR_BUFFER_TYPE,
+        EGL.EGL_RGB_BUFFER,
+        EGL.EGL_SURFACE_TYPE,
+        EGL.EGL_PBUFFER_BIT,
+        EGL.EGL_RENDERABLE_TYPE,
+        EGL.EGL_OPENGL_BIT,
+        EGL.EGL_NONE,
+    )
 
 xla_flags = os.environ.get("XLA_FLAGS", "")
 xla_flags += " --xla_gpu_triton_gemm_any=True"
 os.environ["XLA_FLAGS"] = xla_flags
-os.environ["MUJOCO_GL"] = "egl"
-os.environ["PYOPENGL_PLATFORM"] = "egl"
+
+if _IS_LINUX:
+    os.environ["MUJOCO_GL"] = "egl"
+    os.environ["PYOPENGL_PLATFORM"] = "egl"
 
 # Global EGL display that is shared across all contexts
 EGL_DISPLAY = None
@@ -117,9 +125,18 @@ EGL_DISPLAY_INITIALIZED = False
 
 
 class EGLGLContext:
-    """An EGL context for headless accelerated OpenGL rendering on GPU devices."""
+    """An EGL context for headless accelerated OpenGL rendering on GPU devices.
+
+    Only available on Linux with NVIDIA GPUs. On macOS, use mujoco.gl_context.GLContext instead.
+    """
 
     def __init__(self, max_width, max_height, device_id=0) -> None:
+        if not _IS_LINUX:
+            raise RuntimeError(
+                "EGLGLContext is only available on Linux. "
+                "On macOS, use mujoco.gl_context.GLContext (CGL) instead."
+            )
+
         global EGL_DISPLAY, EGL_DISPLAY_INITIALIZED
         del max_width, max_height  # unused
         self.device_id = device_id

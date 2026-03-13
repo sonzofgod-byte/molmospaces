@@ -80,9 +80,12 @@ class MjOpenGLRenderer(MjAbstractRenderer):
         """
         if device_id is None:
             try:
+                import sys
+
                 import torch
 
-                if torch.cuda.is_available():
+                # Only auto-detect CUDA on Linux; macOS uses CGL (no EGL/CUDA support)
+                if sys.platform.startswith("linux") and torch.cuda.is_available():
                     device_id = 0
             except ImportError:
                 pass
